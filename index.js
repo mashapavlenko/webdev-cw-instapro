@@ -1,4 +1,10 @@
-import { getPosts } from "./api.js";
+import { 
+  getPosts, 
+  getUserPosts, 
+  addPost,
+  likePost,
+  dislikePost 
+} from "./api.js";
 import { renderAddPostPageComponent } from "./components/add-post-page-component.js";
 import { renderAuthPageComponent } from "./components/auth-page-component.js";
 import {
@@ -67,11 +73,16 @@ export const goToPage = (newPage, data) => {
     }
 
     if (newPage === USER_POSTS_PAGE) {
-      // @@TODO: реализовать получение постов юзера из API
-      console.log("Открываю страницу пользователя: ", data.userId);
-      page = USER_POSTS_PAGE;
-      posts = [];
-      return renderApp();
+      page = LOADING_PAGE;
+      renderApp();
+      return getUserPosts({
+        userId: data.userId,
+        token: getToken(),
+      }).then((newPosts) => {
+        page = USER_POSTS_PAGE;
+        posts = newPosts;
+        renderApp();
+      });
     }
 
     page = newPage;
@@ -81,6 +92,23 @@ export const goToPage = (newPage, data) => {
   }
 
   throw new Error("страницы не существует");
+};
+
+const onLikeClick=({postId,isLiked}) => {
+  const likeAction = isLiked? dislikePost : likePost;
+
+  likeAction({
+    postId,
+    token: getToken(),
+  }).then((updatedPost)=> {
+    posts = posts.map((post) => {
+      if(post.id === updatedPost.id){
+        return updatedPost;
+      }
+      return post;
+    });
+    renderApp();
+  });
 };
 
 const renderApp = () => {
@@ -110,9 +138,13 @@ const renderApp = () => {
     return renderAddPostPageComponent({
       appEl,
       onAddPostClick({ description, imageUrl }) {
-        // @TODO: реализовать добавление поста в API
-        console.log("Добавляю пост...", { description, imageUrl });
-        goToPage(POSTS_PAGE);
+        addPost({
+          description,
+          imageUrl,
+          token: getToken(),
+        }).then(() => {
+          goToPage(POSTS_PAGE);
+        });
       },
     });
   }
@@ -120,13 +152,15 @@ const renderApp = () => {
   if (page === POSTS_PAGE) {
     return renderPostsPageComponent({
       appEl,
+      onLikeClick,
     });
   }
 
   if (page === USER_POSTS_PAGE) {
-    // @TODO: реализовать страницу с фотографиями отдельного пользвателя
-    appEl.innerHTML = "Здесь будет страница фотографий пользователя";
-    return;
+    return renderPostsPageComponent({
+      appEl,
+      onLikeClick,
+    });
   }
 };
 
