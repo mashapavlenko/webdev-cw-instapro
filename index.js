@@ -21,6 +21,7 @@ import {
   removeUserFromLocalStorage,
   saveUserToLocalStorage,
 } from "./helpers.js";
+import { showToast } from "./components/toast-component.js";
 
 export let user = getUserFromLocalStorage();
 export let page = null;
@@ -101,6 +102,11 @@ const onLikeClick=({postId,isLiked}) => {
     postId,
     token: getToken(),
   }).then((updatedPost)=> {
+    if (isLiked) {
+      showToast("Лайк убран");
+    } else {
+      showToast("Вам понравилась публикация");
+    }
     posts = posts.map((post) => {
       if(post.id === updatedPost.id){
         return updatedPost;
@@ -143,6 +149,7 @@ const renderApp = () => {
           imageUrl,
           token: getToken(),
         }).then(() => {
+          showToast("Публикация успешно добавлена");
           goToPage(POSTS_PAGE);
         });
       },
